@@ -50,8 +50,9 @@ Reply ONLY valid JSON, no markdown:
   });
   const data = await resp.json()
   if (!resp.ok) throw new Error(data.error?.message || 'AI failed')
-  const text = data.candidates[0].content.parts[0].text.replace(/```json|```/g, '').trim()
-  const parsed = JSON.parse(text);
+  const raw = data.candidates[0].content.parts[0].text;
+const text = raw.slice(raw.indexOf('{'), raw.lastIndexOf('}') + 1);
+const parsed = JSON.parse(text);
   parsed.score = calculateScore(parsed.factors);
   if (parsed.safetyFlag) parsed.verdict = "Not suitable";
   else if (parsed.score >= 7) parsed.verdict = "Good";
