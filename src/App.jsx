@@ -1,0 +1,134 @@
+import { useState } from 'react'
+import './App.css'
+const WEIGHTS = {
+  face: 0.25,         // 25%
+  lighting: 0.20,     // 20%
+  expression: 0.20,   // 20%
+  framing: 0.15,      // 15%
+  background: 0.10,   // 10%
+  authenticity: 0.10, // 10%
+};
+
+function calculateScore(factors) {
+  if (!factors) return 0;
+
+  let total = 0;
+  for (let key in WEIGHTS) {
+    total += (factors[key] || 0) * WEIGHTS[key];
+  }
+
+  // Safety rule: if photo is not safe, maximum score is 3
+  if (factors.safety === "fail") {
+    total = Math.min(total, 3);
+  }
+
+  return Math.round(total * 10) / 10;
+}
+function App() {
+  const [image, setImage] = useState(null)
+  const [preview, setPreview] = useState(null)
+  const [result, setResult] = useState(null)
+  const [loading, setLoading] = useState(false)
+  const [error, setError] = useState('')
+
+  function handlePhoto(e) {
+    const file = e.target.files[0]
+    if (!file) return
+    setImage(file)
+    setPreview(URL.createObjectURL(file))
+    setResult(null)
+    setError('')
+  }
+
+  async function analyze() {
+    setLoading(true); setError(''); setResult(null)
+    try {
+          const base64 = await new Promise((res, rej) => {
+      const img = new Image()
+      img.onload = () => {
+        const scale = Math.min(1, 1024 / Math.max(img.width, img.height))
+        const c = document.createElement('canvas')
+        c.width = Math.round(img.width * scale)
+        c.height = Math.round(img.height * scale)
+        c.getContext('2d').drawImage(img, 0, 0, c.width, c.height)
+        res(c.toDataURL('image/jpeg', 0.82).split(',')[1])
+      }
+      img.onerror = rej
+      img.src = preview
+    })
+
+         const prompt = `You are DatePe photo coach. Analyze ONLY photo quality for a dating profile, never rate looks, beauty, skin, age, gender or identity. Do not identify person.
+First check safety: if person looks under 18, or no clear human face, or group photo where main person unclear, or sunglasses/face covered, or unsafe content, set safetyFlag true and safety fail.
+Give each factor score 0 to 10 for photo quality only: face clarity and visibility, lighting and sharpness, expression and eye contact, framing and pose, background, authenticity (real and recent look).
+Be kind, specific, Indian context friendly.
+Reply ONLY valid JSON, no markdown:
+{"verdict":"Good","safetyFlag":false,"factors":{"face":8,"lighting":7,"expression":8,"framing":7,"background":6,"authenticity":9,"safety":"pass"},"summary":"one line","good":["point1","point2"],"fix":["point1","point2"],"caption":"one caption idea"}`;
+        const resp = await fetch('/api/analyze', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ prompt, base64, mimeType: 'image/jpeg' })
+    });
+      const data = await resp.json()
+      if (!resp.ok) throw new Error(data.error?.message || 'AI failed')
+      const text = data.candidates[0].content.parts[0].text.replace(/```json|```/g, '').trim()
+            const parsed = JSON.parse(text);
+      parsed.score = calculateScore(parsed.factors);
+      if (parsed.safetyFlag) parsed.verdict = "Not suitable";
+      else if (parsed.score >= 7) parsed.verdict = "Good";
+      else if (parsed.score >= 5) parsed.verdict = "Average";
+      else parsed.verdict = "Not suitable";
+      setResult(parsed);
+    } catch (e) {
+      setError(e.message)
+    }
+    setLoading(false)
+  }
+
+  return (
+    <div className="page">
+      <header><h1>DatePe ❤️</h1><p>Profile Photo Analyzer</p></header>
+      <div className="card">
+        <h2>Is your photo good for dating?</h2>
+        <p className="sub">Upload 1 clear photo. We check face, light, smile, background and give rating out of 10.</p>
+        <label className="upload">
+          {preview ? <img src={preview} alt="preview" /> : <span>📸<br/>Click to upload photo</span>}
+          <input type="file" accept="image/*" onChange={handlePhoto} hidden />
+        </label>
+        {image && <p className="file">{image.name}</p>}
+        <button className="btn" disabled={!image || loading} onClick={analyze}>
+          {loading ? 'Analyzing... wait 10 sec' : 'Analyze My Photo'}
+        </button>
+        <p className="note">We rate photo quality only, never your looks.</p>
+        {error && <p className="error">Error: {error}</p>}
+        {result && (
+          <div className="result">
+            <div className="score">{result.score}/10</div>
+            <h3>{result.verdict} {result.safetyFlag ? '⚠️' : ''}</h3>
+            <p>{result.summary}</p>
+            
+                      {result.factors && (
+            <div className="factors">
+              <h4>Score breakdown</h4>
+              {Object.entries(WEIGHTS).map(([k, w]) => (
+                <div key={k} className="factor">
+                  <span>{k} ({Math.round(w * 100)}%)</span>
+                  <div className="bar">
+                    <div style={{ width: `${(result.factors[k] || 0) * 10}%` }}></div>
+                  </div>
+                  <b>{result.factors[k]}/10</b>
+                </div>
+              ))}
+            </div>
+          )}
+            {result.good?.map((x,i)=><p key={i}>• {x}</p>)}
+            <h4>🔧 Fix this</h4>
+            {result.fix?.map((x,i)=><p key={i}>• {x}</p>)}
+            <h4>💬 Caption idea</h4>
+            <p className="caption">"{result.caption}"</p>
+          </div>
+        )}
+      </div>
+    </div>
+  )
+}
+export default App

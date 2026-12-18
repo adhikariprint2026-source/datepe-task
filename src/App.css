@@ -1,0 +1,28 @@
+*{box-sizing:border-box}
+body{margin:0;font-family:Arial,sans-serif;background:linear-gradient(135deg,#fff1f2,#ffe4e6,#fff7ed);color:#1f2937}
+.page{min-height:100vh;padding:28px 16px}
+header{text-align:center;margin-bottom:22px}
+header h1{margin:0;font-size:42px;color:#e11d48}
+header p{margin:4px 0;color:#6b7280;font-weight:bold;letter-spacing:1px}
+.card{max-width:520px;margin:auto;background:white;border-radius:24px;padding:28px;box-shadow:0 20px 50px rgba(225,29,72,.15);text-align:center}
+.card h2{margin:0 0 8px;font-size:26px}
+.sub{color:#6b7280;line-height:1.5}
+.upload{display:flex;align-items:center;justify-content:center;height:340px;border:2px dashed #fda4af;border-radius:20px;background:#fff1f2;cursor:pointer;overflow:hidden;color:#e11d48;font-size:20px;font-weight:bold;margin:20px 0}
+.upload img{width:100%;height:100%;object-fit:cover}
+.file{font-size:13px;color:#6b7280;word-break:break-all}
+.btn{width:100%;padding:16px;border:0;border-radius:14px;background:#e11d48;color:white;font-size:17px;font-weight:bold;cursor:pointer}
+.btn:disabled{background:#d1d5db;cursor:not-allowed}
+.note{font-size:13px;color:#9ca3af}
+
+.result{margin-top:24px;text-align:left;background:#fff7ed;border:1px solid #fed7aa;border-radius:18px;padding:20px}
+.score{font-size:44px;font-weight:bold;color:#e11d48;text-align:center}
+.result h3{text-align:center;margin:4px 0}
+.result h4{margin:16px 0 6px}
+.result p{margin:5px 0;color:#374151;line-height:1.5}
+.caption{font-style:italic;background:white;padding:12px;border-radius:12px}
+.error{color:#dc2626;background:#fef2f2;padding:12px;border-radius:12px;word-break:break-word}
+.factors{margin:16px 0}
+.factor{display:flex;align-items:center;gap:10px;margin:8px 0;font-size:14px;text-transform:capitalize}
+.factor span{width:145px}
+.bar{flex:1;height:10px;background:#e5e7eb;border-radius:99px;overflow:hidden}
+.bar div{height:100%;background:#e11d48;border-radius:99px}
